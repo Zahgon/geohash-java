@@ -7,44 +7,43 @@ import ch.hsr.geohash.GeoHash;
  * Created by IntelliJ IDEA. User: kevin Date: Jan 17, 2011 Time: 12:03:47 PM
  */
 public class TwoGeoHashBoundingBox {
-	private BoundingBox boundingBox;
-	private GeoHash southWestCorner;
-	private GeoHash northEastCorner;
 
-	public static TwoGeoHashBoundingBox withCharacterPrecision(BoundingBox bbox, int numberOfCharacters) {
-		GeoHash southWestCorner = GeoHash.withCharacterPrecision(bbox.getSouthLatitude(), bbox.getWestLongitude(), numberOfCharacters);
-		GeoHash northEastCorner = GeoHash.withCharacterPrecision(bbox.getNorthLatitude(), bbox.getEastLongitude(), numberOfCharacters);
-		return new TwoGeoHashBoundingBox(southWestCorner, northEastCorner);
-	}
+    private BoundingBox boundingBox;
 
-	public static TwoGeoHashBoundingBox withBitPrecision(BoundingBox bbox, int numberOfBits) {
-		GeoHash southWestCorner = GeoHash.withBitPrecision(bbox.getSouthLatitude(), bbox.getWestLongitude(), numberOfBits);
-		GeoHash northEastCorner = GeoHash.withBitPrecision(bbox.getNorthLatitude(), bbox.getEastLongitude(), numberOfBits);
-		return new TwoGeoHashBoundingBox(southWestCorner, northEastCorner);
-	}
+    private GeoHash southWestCorner;
 
-	public TwoGeoHashBoundingBox(GeoHash southWestCorner, GeoHash northEastCorner) {
-		if (southWestCorner.significantBits() != northEastCorner.significantBits()) {
-			throw new IllegalArgumentException("Does it make sense to iterate between hashes that have different precisions?");
-		}
-		this.southWestCorner = GeoHash.fromLongValue(southWestCorner.longValue(), southWestCorner.significantBits());
-		this.northEastCorner = GeoHash.fromLongValue(northEastCorner.longValue(), northEastCorner.significantBits());
-		boundingBox = new BoundingBox(southWestCorner.getBoundingBox().getSouthLatitude(), northEastCorner.getBoundingBox().getNorthLatitude(), southWestCorner.getBoundingBox().getWestLongitude(), northEastCorner.getBoundingBox().getEastLongitude());
-	}
+    private GeoHash northEastCorner;
 
-	public BoundingBox getBoundingBox() {
-		return boundingBox;
-	}
+    public static TwoGeoHashBoundingBox withCharacterPrecision(BoundingBox bbox, int numberOfCharacters) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-	public GeoHash getSouthWestCorner() {
-		return southWestCorner;
-	}
+    public static TwoGeoHashBoundingBox withBitPrecision(BoundingBox bbox, int numberOfBits) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-	public GeoHash getNorthEastCorner() {
-		return northEastCorner;
-	}
+    public TwoGeoHashBoundingBox(GeoHash southWestCorner, GeoHash northEastCorner) {
+        if (southWestCorner.significantBits() != northEastCorner.significantBits()) {
+            throw new IllegalArgumentException("Does it make sense to iterate between hashes that have different precisions?");
+        }
+        this.southWestCorner = GeoHash.fromLongValue(southWestCorner.longValue(), southWestCorner.significantBits());
+        this.northEastCorner = GeoHash.fromLongValue(northEastCorner.longValue(), northEastCorner.significantBits());
+        boundingBox = new BoundingBox(southWestCorner.getBoundingBox().getSouthLatitude(), northEastCorner.getBoundingBox().getNorthLatitude(), southWestCorner.getBoundingBox().getWestLongitude(), northEastCorner.getBoundingBox().getEastLongitude());
+    }
 
-	public String toBase32() {
-		return southWestCorner.toBase32() + northEastCorner.toBase32();
-	}
+    public BoundingBox getBoundingBox() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    public GeoHash getSouthWestCorner() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    public GeoHash getNorthEastCorner() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    public String toBase32() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

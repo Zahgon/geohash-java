@@ -2,7 +2,6 @@ package ch.hsr.geohash.util;
 
 import ch.hsr.geohash.GeoHash;
 import ch.hsr.geohash.util.TwoGeoHashBoundingBox;
-
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 
@@ -11,44 +10,32 @@ import java.util.NoSuchElementException;
  * resolution
  */
 public class BoundingBoxGeoHashIterator implements Iterator<GeoHash> {
-	private TwoGeoHashBoundingBox boundingBox;
-	private GeoHash current;
 
-	public BoundingBoxGeoHashIterator(TwoGeoHashBoundingBox bbox) {
-		boundingBox = bbox;
-		current = bbox.getSouthWestCorner();
-	}
+    private TwoGeoHashBoundingBox boundingBox;
 
-	public TwoGeoHashBoundingBox getBoundingBox() {
-		return boundingBox;
-	}
+    private GeoHash current;
 
-	@Override
-	public boolean hasNext() {
-		return current != null;
-	}
+    public BoundingBoxGeoHashIterator(TwoGeoHashBoundingBox bbox) {
+        boundingBox = bbox;
+        current = bbox.getSouthWestCorner();
+    }
 
-	@Override
-	public GeoHash next() {
-		if (!hasNext()) {
-			throw new NoSuchElementException();
-		}
+    public TwoGeoHashBoundingBox getBoundingBox() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-		GeoHash rv = current;
-		if (rv.equals(boundingBox.getNorthEastCorner())) {
-		    current = null;
-        } else {
-			current = rv.next();
-            while (hasNext() && !boundingBox.getBoundingBox().contains(current.getOriginatingPoint())) {
-                current = current.next();
-            }
-        }
+    @Override
+    public boolean hasNext() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-		return rv;
-	}
+    @Override
+    public GeoHash next() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-	@Override
-	public void remove() {
-		throw new UnsupportedOperationException();
-	}
+    @Override
+    public void remove() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

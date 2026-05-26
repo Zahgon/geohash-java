@@ -14,3 +14,7 @@ release
 .settings/*
 .vscode
 .project
+.aider*
+logs/
+.commit0_scripts/
+.github/workflows/

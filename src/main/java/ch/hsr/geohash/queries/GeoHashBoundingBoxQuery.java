@@ -11,7 +11,6 @@ package ch.hsr.geohash.queries;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
-
 import ch.hsr.geohash.BoundingBox;
 import ch.hsr.geohash.GeoHash;
 import ch.hsr.geohash.WGS84Point;
@@ -23,135 +22,122 @@ import ch.hsr.geohash.util.GeoHashSizeTable;
  * on the geohash grid.
  */
 public class GeoHashBoundingBoxQuery implements GeoHashQuery, Serializable {
-	private static final long serialVersionUID = 9223256928940522683L;
-	/* there can be up to 8 hashes since it can be 2 separate queries */
-	private List<GeoHash> searchHashes = new ArrayList<>(8);
-	/* the combined bounding box of those hashes. */
-	private BoundingBox boundingBox;
 
-	public GeoHashBoundingBoxQuery(BoundingBox bbox) {
-		if (!bbox.intersects180Meridian()) {
-			// In this case one query is enough
-			generateSearchHashes(bbox);
-		} else {
-			// In this case we need two queries
-			BoundingBox eastBox = new BoundingBox(bbox.getSouthLatitude(), bbox.getNorthLatitude(), bbox.getWestLongitude(), 180);
-			BoundingBox westBox = new BoundingBox(bbox.getSouthLatitude(), bbox.getNorthLatitude(), -180, bbox.getEastLongitude());
+    private static final long serialVersionUID = 9223256928940522683L;
 
-			generateSearchHashes(eastBox);
-			generateSearchHashes(westBox);
-		}
+    /* there can be up to 8 hashes since it can be 2 separate queries */
+    private List<GeoHash> searchHashes = new ArrayList<>(8);
 
-		// Finally create the combined bounding box
-		for (GeoHash hash : searchHashes) {
-			if (boundingBox == null)
-				boundingBox = new BoundingBox(hash.getBoundingBox());
-			else
-				boundingBox.expandToInclude(hash.getBoundingBox());
-		}
+    /* the combined bounding box of those hashes. */
+    private BoundingBox boundingBox;
 
-		// Check the search hashes on a query over the full planet
-		for (GeoHash hash : searchHashes) {
-			if (hash.significantBits() == 0) {
-				searchHashes.clear();
-				searchHashes.add(hash);
-				return;
-			}
-		}
+    public GeoHashBoundingBoxQuery(BoundingBox bbox) {
+        if (!bbox.intersects180Meridian()) {
+            // In this case one query is enough
+            generateSearchHashes(bbox);
+        } else {
+            // In this case we need two queries
+            BoundingBox eastBox = new BoundingBox(bbox.getSouthLatitude(), bbox.getNorthLatitude(), bbox.getWestLongitude(), 180);
+            BoundingBox westBox = new BoundingBox(bbox.getSouthLatitude(), bbox.getNorthLatitude(), -180, bbox.getEastLongitude());
+            generateSearchHashes(eastBox);
+            generateSearchHashes(westBox);
+        }
+        // Finally create the combined bounding box
+        for (GeoHash hash : searchHashes) {
+            if (boundingBox == null)
+                boundingBox = new BoundingBox(hash.getBoundingBox());
+            else
+                boundingBox.expandToInclude(hash.getBoundingBox());
+        }
+        // Check the search hashes on a query over the full planet
+        for (GeoHash hash : searchHashes) {
+            if (hash.significantBits() == 0) {
+                searchHashes.clear();
+                searchHashes.add(hash);
+                return;
+            }
+        }
+        // Check the search hashes on possible duplicates
+        List<GeoHash> toRemove = new ArrayList<GeoHash>(searchHashes.size() - 1);
+        for (GeoHash hash : searchHashes) {
+            for (GeoHash hashToCompare : searchHashes) {
+                if (hashToCompare.significantBits() < hash.significantBits()) {
+                    long hashCopy = hash.longValue();
+                    long hashCompareCopy = hashToCompare.longValue();
+                    int equalBits = 0;
+                    while ((hashCompareCopy & GeoHash.FIRST_BIT_FLAGGED) == (hashCopy & GeoHash.FIRST_BIT_FLAGGED)) {
+                        hashCompareCopy <<= 1;
+                        hashCopy <<= 1;
+                        equalBits++;
+                    }
+                    if (equalBits == hashToCompare.significantBits()) {
+                        toRemove.add(hash);
+                        break;
+                    }
+                }
+            }
+        }
+        for (GeoHash hash : toRemove) {
+            searchHashes.remove(hash);
+        }
+    }
 
-		// Check the search hashes on possible duplicates
-		List<GeoHash> toRemove = new ArrayList<GeoHash>(searchHashes.size() - 1);
-		for (GeoHash hash : searchHashes) {
-			for (GeoHash hashToCompare : searchHashes) {
-				if (hashToCompare.significantBits() < hash.significantBits()) {
-					long hashCopy = hash.longValue();
-					long hashCompareCopy = hashToCompare.longValue();
-					int equalBits = 0;
-					while ((hashCompareCopy & GeoHash.FIRST_BIT_FLAGGED) == (hashCopy & GeoHash.FIRST_BIT_FLAGGED)) {
-						hashCompareCopy <<= 1;
-						hashCopy <<= 1;
-						equalBits++;
-					}
+    private void generateSearchHashes(BoundingBox bbox) {
+        int fittingBits = GeoHashSizeTable.numberOfBitsForOverlappingGeoHash(bbox);
+        WGS84Point center = bbox.getCenter();
+        GeoHash centerHash = GeoHash.withBitPrecision(center.getLatitude(), center.getLongitude(), fittingBits);
+        if (hashContainsBoundingBox(centerHash, bbox)) {
+            // If the centerHash completly fits into the provided bounding box, just add the hash and continue
+            searchHashes.add(centerHash);
+        } else {
+            // Else the search has to be extended to the adjacent geohashes
+            expandSearch(centerHash, bbox);
+        }
+    }
 
-					if (equalBits == hashToCompare.significantBits()) {
-						toRemove.add(hash);
-						break;
-					}
-				}
-			}
-		}
-		for (GeoHash hash : toRemove) {
-			searchHashes.remove(hash);
-		}
-	}
+    private void expandSearch(GeoHash centerHash, BoundingBox bbox) {
+        searchHashes.add(centerHash);
+        for (GeoHash adjacent : centerHash.getAdjacent()) {
+            BoundingBox adjacentBox = adjacent.getBoundingBox();
+            if (adjacentBox.intersects(bbox) && !searchHashes.contains(adjacent)) {
+                searchHashes.add(adjacent);
+            }
+        }
+    }
 
-	private void generateSearchHashes(BoundingBox bbox) {
-		int fittingBits = GeoHashSizeTable.numberOfBitsForOverlappingGeoHash(bbox);
-		WGS84Point center = bbox.getCenter();
-		GeoHash centerHash = GeoHash.withBitPrecision(center.getLatitude(), center.getLongitude(), fittingBits);
+    /**
+     * Checks if the provided hash completely(!) contains the provided bounding box
+     *
+     * @param hash
+     * @param bbox
+     * @return
+     */
+    private boolean hashContainsBoundingBox(GeoHash hash, BoundingBox bbox) {
+        return hash.contains(bbox.getNorthWestCorner()) && hash.contains(bbox.getSouthEastCorner());
+    }
 
-		if (hashContainsBoundingBox(centerHash, bbox)) {
-			// If the centerHash completly fits into the provided bounding box, just add the hash and continue
-			searchHashes.add(centerHash);
-		} else {
-			// Else the search has to be extended to the adjacent geohashes
-			expandSearch(centerHash, bbox);
-		}
-	}
+    @Override
+    public boolean contains(GeoHash hash) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-	private void expandSearch(GeoHash centerHash, BoundingBox bbox) {
-		searchHashes.add(centerHash);
+    @Override
+    public boolean contains(WGS84Point point) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-		for (GeoHash adjacent : centerHash.getAdjacent()) {
-			BoundingBox adjacentBox = adjacent.getBoundingBox();
-			if (adjacentBox.intersects(bbox) && !searchHashes.contains(adjacent)) {
-				searchHashes.add(adjacent);
-			}
-		}
-	}
+    @Override
+    public List<GeoHash> getSearchHashes() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-	/**
-	 * Checks if the provided hash completely(!) contains the provided bounding box
-	 *
-	 * @param hash
-	 * @param bbox
-	 * @return
-	 */
-	private boolean hashContainsBoundingBox(GeoHash hash, BoundingBox bbox) {
-		return hash.contains(bbox.getNorthWestCorner()) && hash.contains(bbox.getSouthEastCorner());
-	}
+    @Override
+    public String toString() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-	@Override
-	public boolean contains(GeoHash hash) {
-		for (GeoHash searchHash : searchHashes) {
-			if (hash.within(searchHash)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	@Override
-	public boolean contains(WGS84Point point) {
-		return contains(GeoHash.withBitPrecision(point.getLatitude(), point.getLongitude(), 64));
-	}
-
-	@Override
-	public List<GeoHash> getSearchHashes() {
-		return searchHashes;
-	}
-
-	@Override
-	public String toString() {
-		StringBuilder bui = new StringBuilder();
-		for (GeoHash hash : searchHashes) {
-			bui.append(hash).append("\n");
-		}
-		return bui.toString();
-	}
-
-	@Override
-	public String getWktBox() {
-		return "BOX(" + boundingBox.getWestLongitude() + " " + boundingBox.getSouthLatitude() + "," + boundingBox.getEastLongitude() + " " + boundingBox.getNorthLatitude() + ")";
-	}
+    @Override
+    public String getWktBox() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }

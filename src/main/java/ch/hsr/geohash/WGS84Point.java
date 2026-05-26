@@ -15,51 +15,45 @@ import java.io.Serializable;
  * Coordinate projections might end up using this class...
  */
 public class WGS84Point implements Serializable {
-	private static final long serialVersionUID = 7457963026513014856L;
-	private final double longitude;
-	private final double latitude;
 
-	public WGS84Point(double latitude, double longitude) {
-		this.latitude = latitude;
-		this.longitude = longitude;
-		if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
-			throw new IllegalArgumentException("The supplied coordinates " + this + " are out of range.");
-		}
-	}
+    private static final long serialVersionUID = 7457963026513014856L;
 
-	public WGS84Point(WGS84Point other) {
-		this(other.latitude, other.longitude);
-	}
+    private final double longitude;
 
-	public double getLatitude() {
-		return latitude;
-	}
+    private final double latitude;
 
-	public double getLongitude() {
-		return longitude;
-	}
+    public WGS84Point(double latitude, double longitude) {
+        this.latitude = latitude;
+        this.longitude = longitude;
+        if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+            throw new IllegalArgumentException("The supplied coordinates " + this + " are out of range.");
+        }
+    }
 
-	@Override
-	public String toString() {
-		return String.format("(" + latitude + "," + longitude + ")");
-	}
+    public WGS84Point(WGS84Point other) {
+        this(other.latitude, other.longitude);
+    }
 
-	@Override
-	public boolean equals(Object obj) {
-		if (obj instanceof WGS84Point) {
-			WGS84Point other = (WGS84Point) obj;
-			return latitude == other.latitude && longitude == other.longitude;
-		}
-		return false;
-	}
+    public double getLatitude() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 
-	@Override
-	public int hashCode() {
-		int result = 42;
-		long latBits = Double.doubleToLongBits(latitude);
-		long lonBits = Double.doubleToLongBits(longitude);
-		result = 31 * result + (int) (latBits ^ (latBits >>> 32));
-		result = 31 * result + (int) (lonBits ^ (lonBits >>> 32));
-		return result;
-	}
+    public double getLongitude() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public String toString() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
+
+    @Override
+    public int hashCode() {
+        throw new UnsupportedOperationException("STUB: not implemented");
+    }
 }
